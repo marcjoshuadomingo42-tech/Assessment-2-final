@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BigPlanetarium – Explore the Milky Way</title>
+  <meta name="description" content="Bristol's premier planetarium. Explore the Milky Way, discover planets, and fall in love with outer space. Educational and accessible for everyone." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --void: #03050f;
+      --deep: #080d1f;
+      --nebula: #0d1535;
+      --gold: #f5c842;
+      --aurora: #52e3c2;
+      --plasma: #ff6b6b;
+      --text: #e8eaf6;
+      --muted: #8892b0;
+      --card: rgba(13,21,53,0.7);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--void);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* ── SKIP LINK (accessibility) ── */
+    .skip-link {
+      position: absolute;
+      top: -9999px;
+      left: 1rem;
+      background: var(--gold);
+      color: #000;
+      padding: .5rem 1rem;
+      border-radius: 4px;
+      font-weight: 700;
+      z-index: 9999;
+      text-decoration: none;
+    }
+    .skip-link:focus { top: 1rem; }
+
+    /* ── STAR CANVAS ── */
+    #stars-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.1rem 3rem;
+      background: rgba(3,5,15,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(245,200,66,0.15);
+    }
+    .nav-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 1.3rem;
+      color: var(--gold);
+      text-decoration: none;
+      letter-spacing: 2px;
+    }
+    .nav-logo span { color: var(--aurora); }
+
+    nav ul {
+      list-style: none;
+      display: flex;
+      gap: 2.5rem;
+    }
+    nav ul a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .9rem;
+      font-weight: 500;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: color .2s;
+    }
+    nav ul a:hover, nav ul a:focus {
+      color: var(--gold);
+      outline: 2px solid var(--gold);
+      outline-offset: 4px;
+      border-radius: 2px;
+    }
+
+    /* ── HERO ── */
+    #hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8rem 2rem 4rem;
+      z-index: 1;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: rgba(82,227,194,0.12);
+      border: 1px solid rgba(82,227,194,0.4);
+      color: var(--aurora);
+      font-size: .75rem;
+      font-weight: 500;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      padding: .4rem 1.2rem;
+      border-radius: 999px;
+      margin-bottom: 1.8rem;
+      animation: fadeUp .8s ease both;
+    }
+
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2.4rem, 6vw, 5.5rem);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -1px;
+      animation: fadeUp .9s .1s ease both;
+    }
+    h1 .glow { color: var(--gold); text-shadow: 0 0 40px rgba(245,200,66,.6); }
+
+    .hero-sub {
+      max-width: 600px;
+      margin: 1.6rem auto 2.5rem;
+      color: var(--muted);
+      font-size: 1.1rem;
+      animation: fadeUp 1s .2s ease both;
+    }
+
+    .hero-ctas {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      animation: fadeUp 1s .35s ease both;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .85rem 2rem;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: .95rem;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform .2s, box-shadow .2s;
+      border: none;
+    }
+    .btn:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 4px;
+    }
+    .btn-primary {
+      background: var(--gold);
+      color: #000;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(245,200,66,.4); }
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1.5px solid rgba(232,234,246,.3);
+    }
+    .btn-outline:hover { border-color: var(--aurora); color: var(--aurora); transform: translateY(-2px); }
+
+    /* galaxy spin */
+    .galaxy-wrap {
+      margin-top: 4rem;
+      animation: fadeUp 1s .5s ease both;
+    }
+    .galaxy-svg { width: min(420px, 90vw); opacity: .85; animation: spin 80s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── SECTIONS ── */
+    section { position: relative; z-index: 1; }
+
+    .section-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 5rem 2rem;
+    }
+
+    .section-label {
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--aurora);
+      margin-bottom: 1rem;
+    }
+
+    h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 700;
+      margin-bottom: 1.2rem;
+      line-height: 1.15;
+    }
+
+    .divider {
+      width: 60px; height: 3px;
+      background: linear-gradient(90deg, var(--gold), var(--aurora));
+      border-radius: 2px;
+      margin-bottom: 2rem;
+    }
+
+    /* ── MILKY WAY OVERVIEW ── */
+    #milky-way { background: linear-gradient(180deg, var(--void) 0%, var(--deep) 100%); }
+
+    .facts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2.5rem;
+    }
+
+    .fact-card {
+      background: var(--card);
+      border: 1px solid rgba(82,227,194,.15);
+      border-radius: 12px;
+      padding: 2rem 1.6rem;
+      backdrop-filter: blur(10px);
+      transition: transform .25s, border-color .25s;
+    }
+    .fact-card:hover { transform: translateY(-4px); border-color: var(--aurora); }
+    .fact-icon { font-size: 2.2rem; margin-bottom: .8rem; }
+    .fact-card h3 { font-family: 'Orbitron', sans-serif; font-size: 1rem; color: var(--gold); margin-bottom: .5rem; }
+    .fact-card p { color: var(--muted); font-size: .95rem; }
+
+    /* ── MILKY WAY IMAGE ── */
+    .mw-image-block {
+      margin-top: 3rem;
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+    }
+    .mw-image-block img {
+      width: 100%;
+      height: 400px;
+      object-fit: cover;
+      display: block;
+      filter: brightness(.9);
+    }
+    .mw-image-block figcaption {
+      background: rgba(3,5,15,.8);
+      color: var(--muted);
+      font-size: .8rem;
+      padding: .6rem 1.2rem;
+      text-align: center;
+    }
+
+    /* ── VIDEO SECTION ── */
+    #video-section { background: var(--deep); }
+
+    .video-wrap {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      margin-top: 2rem;
+      border: 1px solid rgba(245,200,66,.2);
+    }
+    .video-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    /* ── PLANETS GRID ── */
+    #planets { background: var(--void); }
+
+    .planets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2.5rem;
+    }
+
+    .planet-card {
+      background: var(--card);
+      border: 1px solid rgba(245,200,66,.1);
+      border-radius: 16px;
+      padding: 2rem 1.4rem;
+      text-align: center;
+      text-decoration: none;
+      color: var(--text);
+      display: block;
+      transition: transform .25s, box-shadow .25s, border-color .25s;
+    }
+    .planet-card:hover, .planet-card:focus {
+      transform: translateY(-6px);
+      box-shadow: 0 16px 40px rgba(0,0,0,.5);
+      border-color: var(--gold);
+      outline: none;
+    }
+    .planet-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+    .planet-emoji { font-size: 3rem; display: block; margin-bottom: .8rem; }
+    .planet-card h3 { font-family: 'Orbitron', sans-serif; font-size: .95rem; color: var(--gold); margin-bottom: .4rem; }
+    .planet-card p { color: var(--muted); font-size: .82rem; }
+
+    /* ── ACCESSIBILITY SECTION ── */
+    #accessibility {
+      background: linear-gradient(180deg, var(--deep) 0%, var(--nebula) 100%);
+    }
+
+    .a11y-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+    .a11y-list li {
+      background: rgba(82,227,194,.07);
+      border: 1px solid rgba(82,227,194,.2);
+      border-radius: 10px;
+      padding: 1.1rem 1.4rem;
+      display: flex;
+      gap: .8rem;
+      align-items: flex-start;
+      font-size: .92rem;
+      color: var(--muted);
+    }
+    .a11y-list li::before {
+      content: "✓";
+      color: var(--aurora);
+      font-weight: 700;
+      font-size: 1rem;
+      flex-shrink: 0;
+      margin-top: .1rem;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative;
+      z-index: 1;
+      background: #020409;
+      border-top: 1px solid rgba(245,200,66,.12);
+      padding: 2.5rem 2rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: .85rem;
+    }
+    footer a { color: var(--aurora); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 700px) {
+      nav { padding: 1rem 1.2rem; }
+      nav ul { gap: 1.2rem; }
+      .section-inner { padding: 3.5rem 1.2rem; }
+    }
+
+    /* ── HIGH CONTRAST FOCUS ── */
+    :focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 4px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <canvas id="stars-canvas" aria-hidden="true"></canvas>
+
+  <!-- NAV -->
+  <nav role="navigation" aria-label="Main navigation">
+    <a href="index.html" class="nav-logo" aria-label="BigPlanetarium home">Big<span>Planetarium</span></a>
+    <ul role="list">
+      <li><a href="#milky-way">Milky Way</a></li>
+      <li><a href="#planets">Planets</a></li>
+      <li><a href="#video-section">Videos</a></li>
+      <li><a href="mars.html">Mars</a></li>
+    </ul>
+  </nav>
+
+  <main id="main-content">
+
+    <!-- HERO -->
+    <section id="hero" aria-labelledby="hero-heading">
+      <p class="hero-badge" aria-label="Based in Bristol, United Kingdom">📍 Bristol, UK</p>
+      <h1 id="hero-heading">
+        Explore the<br/>
+        <span class="glow">Milky Way</span>
+      </h1>
+      <p class="hero-sub">
+        Space is for everyone. BigPlanetarium brings the wonders of our galaxy to life — accessible, exciting, and free to explore.
+      </p>
+      <div class="hero-ctas">
+        <a href="#milky-way" class="btn btn-primary">🌌 Discover the Galaxy</a>
+        <a href="mars.html" class="btn btn-outline">🔴 Explore Mars</a>
+      </div>
+      <!-- Animated galaxy SVG -->
+      <div class="galaxy-wrap" aria-hidden="true">
+        <svg class="galaxy-svg" viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Spiral galaxy illustration">
+          <defs>
+            <radialGradient id="gc" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#f5c842" stop-opacity=".9"/>
+              <stop offset="35%" stop-color="#52e3c2" stop-opacity=".4"/>
+              <stop offset="70%" stop-color="#3a5fff" stop-opacity=".2"/>
+              <stop offset="100%" stop-color="#03050f" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="200" cy="200" r="200" fill="url(#gc)"/>
+          <!-- Arms -->
+          <g stroke="rgba(245,200,66,.25)" stroke-width="1.2" fill="none">
+            <path d="M200,200 Q250,160 300,120 Q330,100 360,80"/>
+            <path d="M200,200 Q160,240 120,280 Q100,310 80,340"/>
+            <path d="M200,200 Q240,250 270,300 Q285,330 300,360"/>
+            <path d="M200,200 Q160,160 130,110 Q115,80 100,50"/>
+          </g>
+          <!-- Stars -->
+          <g fill="white">
+            <circle cx="200" cy="200" r="6" fill="#f5c842"/>
+            <circle cx="270" cy="150" r="2" opacity=".9"/>
+            <circle cx="310" cy="130" r="1.5" opacity=".7"/>
+            <circle cx="150" cy="260" r="2" opacity=".8"/>
+            <circle cx="120" cy="300" r="1.5" opacity=".6"/>
+            <circle cx="240" cy="280" r="1.8" opacity=".7"/>
+            <circle cx="320" cy="220" r="1.3" opacity=".5"/>
+            <circle cx="100" cy="180" r="1.8" opacity=".6"/>
+            <circle cx="160" cy="120" r="1.5" opacity=".7"/>
+            <circle cx="330" cy="300" r="1.2" opacity=".5"/>
+            <circle cx="80" cy="240" r="1.5" opacity=".6"/>
+            <circle cx="260" cy="340" r="1.3" opacity=".5"/>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- MILKY WAY OVERVIEW -->
+    <section id="milky-way" aria-labelledby="mw-heading">
+      <div class="section-inner">
+        <p class="section-label" aria-hidden="true">Our Home Galaxy</p>
+        <h2 id="mw-heading">The Milky Way</h2>
+        <div class="divider" aria-hidden="true"></div>
+        <p>
+          The Milky Way is a barred spiral galaxy — our cosmic home. It stretches roughly <strong>100,000 light-years</strong> across and contains an estimated <strong>200–400 billion stars</strong>. Our own Sun sits about 26,000 light-years from the galactic centre, in a quieter arm called the <em>Orion Arm</em>.
+        </p>
+        <p style="margin-top:1rem; color:var(--muted);">
+          On a clear, dark night, you can spot the Milky Way as a hazy band of light arching across the sky. That glow comes from billions of stars too faint and far away to see individually.
+        </p>
+
+        <div class="facts-grid" role="list" aria-label="Key Milky Way facts">
+          <article class="fact-card" role="listitem">
+            <div class="fact-icon" aria-hidden="true">⭐</div>
+            <h3>200–400 Billion Stars</h3>
+            <p>Our galaxy is home to hundreds of billions of stars, including our own Sun — just one of the crowd!</p>
+          </article>
+          <article class="fact-card" role="listitem">
+            <div class="fact-icon" aria-hidden="true">📏</div>
+            <h3>100,000 Light-Years Wide</h3>
+            <p>Light itself would take 100,000 years to cross the Milky Way from one edge to the other.</p>
+          </article>
+          <article class="fact-card" role="listitem">
+            <div class="fact-icon" aria-hidden="true">🌀</div>
+            <h3>Barred Spiral Shape</h3>
+            <p>The Milky Way has a central bar of stars with spiral arms curling outward — like a cosmic pinwheel.</p>
+          </article>
+          <article class="fact-card" role="listitem">
+            <div class="fact-icon" aria-hidden="true">🕳️</div>
+            <h3>Black Hole at the Centre</h3>
+            <p>Sagittarius A*, a supermassive black hole 4 million times the mass of our Sun, sits at the galaxy's heart.</p>
+          </article>
+          <article class="fact-card" role="listitem">
+            <div class="fact-icon" aria-hidden="true">🪐</div>
+            <h3>8 Planets in Our System</h3>
+            <p>Earth is one of eight planets orbiting our Sun — a tiny spec within the vast Milky Way.</p>
+          </article>
+          <article class="fact-card" role="listitem">
+            <div class="fact-icon" aria-hidden="true">🌙</div>
+            <h3>13.6 Billion Years Old</h3>
+            <p>The Milky Way formed not long after the Big Bang, making it almost as old as the universe itself.</p>
+          </article>
+        </div>
+
+        <!-- Milky Way image -->
+        <figure class="mw-image-block" style="margin-top:3rem;">
+          <img
+            src="https://cdn.mos.cms.futurecdn.net/rWzAMuCjF3J93nMPaHMH2C-1200-80.jpg"
+            alt="A wide-angle photograph of the Milky Way galaxy arc stretching across a clear night sky above a telescope, with thousands of stars visible"
+            loading="lazy"
+          />
+          <figcaption>The Milky Way photographed from the ESO's Very Large Telescope site in Chile. Credit: ESO.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- VIDEO SECTION -->
+    <section id="video-section" aria-labelledby="video-heading">
+      <div class="section-inner">
+        <p class="section-label" aria-hidden="true">Watch &amp; Learn</p>
+        <h2 id="video-heading">The Galaxy in Motion</h2>
+        <div class="divider" aria-hidden="true"></div>
+        <p style="color:var(--muted); margin-bottom:1rem;">Watch a stunning visualisation of our Milky Way galaxy and learn how it formed billions of years ago.</p>
+        <div class="video-wrap">
+          <iframe
+            src="https://www.youtube.com/embed/MX3PIkbTQwQ"
+            title="NASA video: A Tour of the Milky Way Galaxy"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+        </div>
+        <p style="margin-top:1rem; font-size:.85rem; color:var(--muted);">
+          🎬 Video: NASA – A Tour of the Milky Way. Captions available on YouTube.
+        </p>
+      </div>
+    </section>
+
+    <!-- PLANETS GRID -->
+    <section id="planets" aria-labelledby="planets-heading">
+      <div class="section-inner">
+        <p class="section-label" aria-hidden="true">Our Solar System</p>
+        <h2 id="planets-heading">Explore the Planets</h2>
+        <div class="divider" aria-hidden="true"></div>
+        <p style="color:var(--muted);">Our Solar System hosts eight remarkable worlds. Click any planet to learn more.</p>
+
+        <div class="planets-grid" role="list" aria-label="Solar system planets">
+          <a href="#" class="planet-card" role="listitem" aria-label="Mercury – the smallest planet, coming soon">
+            <span class="planet-emoji" aria-hidden="true">🪨</span>
+            <h3>Mercury</h3>
+            <p>Smallest planet, extreme temperatures.</p>
+          </a>
+          <a href="#" class="planet-card" role="listitem" aria-label="Venus – coming soon">
+            <span class="planet-emoji" aria-hidden="true">🌕</span>
+            <h3>Venus</h3>
+            <p>Hottest planet, thick toxic atmosphere.</p>
+          </a>
+          <a href="#" class="planet-card" role="listitem" aria-label="Earth – our home planet, coming soon">
+            <span class="planet-emoji" aria-hidden="true">🌍</span>
+            <h3>Earth</h3>
+            <p>Our home — the only known life-bearing world.</p>
+          </a>
+          <a href="mars.html" class="planet-card" role="listitem" aria-label="Mars – explore the red planet, detailed page available">
+            <span class="planet-emoji" aria-hidden="true">🔴</span>
+            <h3>Mars ✨</h3>
+            <p>The Red Planet — click to explore!</p>
+          </a>
+          <a href="#" class="planet-card" role="listitem" aria-label="Jupiter – coming soon">
+            <span class="planet-emoji" aria-hidden="true">🟠</span>
+            <h3>Jupiter</h3>
+            <p>Largest planet, Great Red Spot storm.</p>
+          </a>
+          <a href="#" class="planet-card" role="listitem" aria-label="Saturn – coming soon">
+            <span class="planet-emoji" aria-hidden="true">🪐</span>
+            <h3>Saturn</h3>
+            <p>Famous for its stunning ring system.</p>
+          </a>
+          <a href="#" class="planet-card" role="listitem" aria-label="Uranus – coming soon">
+            <span class="planet-emoji" aria-hidden="true">🔵</span>
+            <h3>Uranus</h3>
+            <p>Ice giant that rotates on its side.</p>
+          </a>
+          <a href="#" class="planet-card" role="listitem" aria-label="Neptune – coming soon">
+            <span class="planet-emoji" aria-hidden="true">🌊</span>
+            <h3>Neptune</h3>
+            <p>Farthest planet, fierce supersonic winds.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACCESSIBILITY NOTE -->
+    <section id="accessibility" aria-labelledby="a11y-heading">
+      <div class="section-inner">
+        <p class="section-label" aria-hidden="true">For Everyone</p>
+        <h2 id="a11y-heading">Built to Be Accessible</h2>
+        <div class="divider" aria-hidden="true"></div>
+        <p style="color:var(--muted); margin-bottom:.5rem;">
+          BigPlanetarium believes space is for <em>everyone</em>. This website has been designed and coded with accessibility at its core, following <strong>WCAG 2.1</strong> guidelines.
+        </p>
+        <ul class="a11y-list" aria-label="Accessibility features list">
+          <li>Semantic HTML5 landmarks (nav, main, section, article, footer) for screen reader navigation</li>
+          <li>Skip-to-main-content link for keyboard users</li>
+          <li>All images have descriptive alt text</li>
+          <li>Videos include captions via YouTube's built-in caption system</li>
+          <li>Colour contrast ratios meet WCAG AA across all text</li>
+          <li>All interactive elements are keyboard-focusable with visible focus indicators</li>
+          <li>ARIA labels on icon-only and ambiguous elements</li>
+          <li>Decorative elements marked aria-hidden to reduce screen reader noise</li>
+          <li>Responsive layout works at 320 px viewport and above</li>
+          <li>Font sizes use relative units (rem/clamp) so they respect browser zoom</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>🌌 <strong>BigPlanetarium</strong> — Bristol's Home of Space Exploration</p>
+    <p style="margin-top:.5rem;">Educational &amp; accessible for all. &nbsp;|&nbsp; <a href="mars.html">Explore Mars →</a></p>
+  </footer>
+
+  <!-- STAR FIELD SCRIPT -->
+  <script>
+    const canvas = document.getElementById('stars-canvas');
+    const ctx = canvas.getContext('2d');
+    let stars = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', () => { resize(); initStars(); });
+
+    function initStars() {
+      stars = Array.from({ length: 280 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.4 + 0.2,
+        a: Math.random(),
+        speed: Math.random() * 0.004 + 0.001,
+        phase: Math.random() * Math.PI * 2
+      }));
+    }
+    initStars();
+
+    function drawStars(t) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      stars.forEach(s => {
+        const alpha = s.a * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+        ctx.fill();
+      });
+      requestAnimationFrame(drawStars);
+    }
+    requestAnimationFrame(drawStars);
+  </script>
+
+</body>
+</html>
